@@ -1,0 +1,22 @@
+name: LLMOps CI & RAG Evaluation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install LLMOps dependencies
+        run: pip install fastapi uvicorn pydantic scikit-learn mlflow pytest httpx
+      - name: Run Guardrails & RAG Unit Tests
+        run: python -m pytest tests/test_llmops.py
+      - name: Run MLflow LLMOps Evaluation Quality Gate
+        run: python -m evaluation.eval_pipeline
