@@ -1,7 +1,7 @@
-# 🧠 Research Copilot – Agentic AI Paper Fetcher & Analyzer
+# 🧠 Research Copilot – Agentic AI Paper Fetcher & LLMOps Platform
 
-Research Copilot is an **Agentic AI-powered web application** that fetches, analyzes, and summarizes research papers using **RAG (Retrieval-Augmented Generation)**.  
-It provides a clean UI, real-time streaming responses, and modular AI agents for scalable research workflows.
+Research Copilot is an **Agentic AI & LLMOps-enabled web application** that fetches, analyzes, and summarizes research papers using **Retrieval-Augmented Generation (RAG)**.  
+It combines a multi-agent research workflow and real-time Server-Sent Events (SSE) UI with **production LLMOps security guardrails, citation-grounded synthesis, faithfulness verification, and automated MLflow evaluation quality gates**.
 
 ---
 
@@ -9,14 +9,17 @@ It provides a clean UI, real-time streaming responses, and modular AI agents for
 
 - 🔍 Search and fetch academic research papers
 - 📄 Save and manage paper URLs
-- 🧠 Agent-based architecture (Planner, Research, RAG, Answer agents)
-- 📚 RAG pipeline with vector search
-- ⚡ Real-time streaming responses (SSE)
+- 🧠 Agent-based architecture (`MasterAgent`, `ResearchAgent`, `RAG Agent`, `LLM Answer Agent`)
+- 📚 Hybrid RAG pipeline with vector search & strict citation grounding (`[DOC-xxx]`)
+- 🛡️ **LLMOps Security & PII Guardrails** (blocks prompt-injection attacks and redacts emails/phone numbers)
+- 📊 **Automated MLflow LLMOps Evaluation** (tracks Retrieval Hit Rate, Faithfulness Score, Guardrail Block Rate & Latency)
+- ⚡ Real-time streaming responses (SSE) + FastAPI Swagger inference API
 - 🌐 Web UI using FastAPI + Jinja2
-- 🔐 Secure environment-based configuration
-- ☁️ Azure-ready architecture
+- 🐳 Containerized with Docker & automated CI/CD via GitHub Actions
+- ☁️ Azure-ready architecture (Azure OpenAI, Azure AI Search, Azure Blob Storage)
 
 ---
+
 ## 🏗️ Project Architecture
 
 ### System Architecture
@@ -33,35 +36,22 @@ It provides a clean UI, real-time streaming responses, and modular AI agents for
 
 ---
 
-## 🧠 Agentic Design
+### LLMOps Guardrails & Evaluation Pipeline
+```mermaid
+flowchart LR
+    subgraph Guard["1. Security & PII Guardrails"]
+        USER["User Query"] --> SAN["Prompt-Injection & PII Sanitizer"]
+        SAN -->|Policy Violation| BLOCK["HTTP 400 Blocked"]
+    end
 
-The system follows an **agent orchestration model**:
+    subgraph RAG["2. Grounded RAG & Verification"]
+        SAN -->|Clean Query| RET["Retriever Agent"]
+        RET --> SYN["Citation Synthesis Agent"]
+        SYN --> VER["Faithfulness Verifier (>= 0.75)"]
+    end
 
-- **MasterAgent** – Coordinates the entire workflow
-- **ResearchAgent** – Fetches and stores papers
-- **RAG Agent** – Handles document retrieval and context building
-- **LLM Answer Agent** – Generates final responses
-
-Each agent is **loosely coupled**, making the system easy to extend.
-
----
-
-## 🛠️ Tech Stack
-
-- **Backend**: FastAPI (Python)
-- **Frontend**: HTML + Jinja2 + JavaScript
-- **AI / LLM**: Azure OpenAI
-- **Search**: Azure Cognitive Search
-- **Storage**: Azure Blob Storage
-- **Vector Store**: (Configurable – FAISS / Azure / Qdrant)
-- **Streaming**: Server-Sent Events (SSE)
-
----
-
-## 🔐 Environment Setup
-
-### 1️⃣ Create virtual environment
-```bash
-python -m venv venv
-source venv/bin/activate   # Linux / Mac
-venv\Scripts\activate      # Windows
+    subgraph Ops["3. Serving & MLflow Quality Gate"]
+        VER --> FAST["FastAPI Inference API (:7860)"]
+        FAST --> EVAL["MLflow LLMOps Eval Pipeline"]
+        EVAL --> GHA["GitHub Actions CI/CD"]
+    end
